@@ -42,11 +42,12 @@ class RollingExcessTests(unittest.TestCase):
         self.assertEqual(good.sum(), 16)
         self.assertAlmostEqual(
             avg[0, 0], (z[2, 0, 0]+.8*z[1, 0, 0]+.5*z[0, 0, 0]) / 2.3)
-        for method in ("svd", "market"):
-            parts, _ = split_flow(avg, method, 3)
+        for method in ("svd", "market", "autoencoder"):
+            parts, info = split_flow(avg, method, 3, training=z.reshape(-1, 16))
             np.testing.assert_allclose(parts["observed"],
                                        parts["common"]+parts["residual"],
                                        rtol=1e-10, atol=1e-10)
+            self.assertTrue(np.isfinite(parts["residual"]).all())
 
     def test_future_missing_does_not_change_top_selection(self):
         scores = pd.Series({f"T{i}": float(i) for i in range(12)})
