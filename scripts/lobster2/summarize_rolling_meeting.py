@@ -66,6 +66,22 @@ def load_and_verify(dirs):
             raise ValueError(f"{method}: picks missing future returns")
         if picks.duplicated(["date", "horizon", "signal", "side", "rank"]).any():
             raise ValueError(f"{method}: duplicated ranking slot")
+        # Reconcile each daily portfolio return against individually saved
+        # stock markouts. A chart must not accidentally summarize mismatched
+        # ticker selections or wrong horizon returns.
+        index = ["date", "horizon", "signal"]
+        selections = picks.groupby(index + ["side"])["realized_spy_excess"].mean().unstack("side")
+        daily_indexed = daily.set_index(index)
+        selections = selections.reindex(daily_indexed.index)
+        if selections[["top", "bottom"]].isna().any().any():
+            raise ValueError(f"{method}: missing top/bottom pick aggregates")
+        for side, col in (("top", "top5_mean_excess"), ("bottom", "bottom5_mean_excess")):
+            if not np.allclose(selections[side], daily_indexed[col],
+                               rtol=1e-9, atol=1e-10):
+                raise ValueError(f"{method}: pick-level {side} returns disagree with daily table")
+        if not np.allclose(selections["top"] - selections["bottom"],
+                           daily_indexed["long_short_excess"], rtol=1e-9, atol=1e-10):
+            raise ValueError(f"{method}: long-short returns disagree with top/bottom picks")
         if len(summ) != len(HORIZONS) * 3:
             raise ValueError(f"{method}: expected six summary rows")
         if method != "svd":
