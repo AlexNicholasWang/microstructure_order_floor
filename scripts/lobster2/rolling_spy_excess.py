@@ -196,8 +196,10 @@ def daily_rank_stats(date: str, horizon: str, method: str,
     complete = bool(np.isfinite(top_ret).all() and np.isfinite(bot_ret).all())
     all_actual = excess.reindex(ranked.index)
     ic_valid = np.isfinite(all_actual)
-    ic = (float(ranked[ic_valid].corr(all_actual[ic_valid], method="spearman"))
-          if ic_valid.sum() >= 5 and ranked[ic_valid].nunique() > 1 else np.nan)
+    # Spearman = Pearson correlation of midranks, requiring only pandas/numpy.
+    a, b = ranked[ic_valid].rank(), all_actual[ic_valid].rank()
+    ic = (float(a.corr(b)) if len(a) >= 5 and a.nunique() > 1
+          and b.nunique() > 1 else np.nan)
     row = {"date": date, "horizon": horizon, "decomposition": method,
            "signal": signal, "direction": direction,
            "rank_ic_excess": ic, "universe_size": len(ranked),
