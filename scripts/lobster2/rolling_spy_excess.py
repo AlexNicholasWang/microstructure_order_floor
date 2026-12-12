@@ -319,6 +319,9 @@ def run(args):
             # No charted line if return coverage incomplete; gaps are explicit.
             ret = g["long_short_excess"]
             cumulative = ret.fillna(0).cumsum() * 10000
+            # Missing selected-stock returns produce a visible break, rather
+            # than treating that session as a true zero-gain trading day.
+            cumulative[ret.isna()] = np.nan
             ax.plot(pd.to_datetime(g.date), cumulative, label=name)
         ax.set_title(f"{horizon} gross long-short (not executable)")
         ax.set_ylabel("Cumulative gross markout, bps")
