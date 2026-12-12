@@ -122,3 +122,45 @@ These output files stay under the repo's git-ignored `team_results_regular/`. Do
 - Top/bottom-five mean excess return is diagnostic. SPY subtraction cancels algebraically in a dollar-neutral top-minus-bottom spread; still report SPY-adjusted legs as requested.
 - Do not interpret annualized Sharpe based on a handful of test days as a statistically established effect. Handle stock/day dependencies and data errors before deployment.
 
+
+
+## Complete all four December follow-up experiments on lobster2
+
+A one-command runner now handles the three matched decompositions
+(SVD, equal-weight market-flow residual, bottleneck autoencoder), the
+weighted three-day observed last-hour OFI, market-excess CLOP/CLCL returns,
+and top-five/bottom-five ranking diagnostics.
+
+~~~bash
+cd ~/ofi-research
+source ~/ofi-env/bin/activate
+curl -fsSL "https://raw.githubusercontent.com/AlexNicholasWang/microstructure_order_floor/main/scripts/lobster2/run_complete_meeting_followup.sh" -o scripts/lobster2/run_complete_meeting_followup.sh
+bash scripts/lobster2/run_complete_meeting_followup.sh
+~~~
+
+Requires the validated 79-stock OFI and stock-plus-SPY daily OHLC subset.
+The runner downloads the latest Python analysis scripts, reruns all three
+methods with identical inputs and settings, verifies the daily summaries
+against individual stock-level markouts, and generates the following private
+files under team_results_regular/meeting_followup_79/meeting_figures/:
+
+- meeting_summary.md: summary of model comparison, top-five stocks and caveats.
+- comparisons.csv: all gross Sharpe, cumulative bps and standalone top/bottom SPY excess.
+- top_five_review.csv: five most commonly selected stocks for each decomposition.
+- top_five_frequency.csv: all selected stock frequencies and realized excess markouts.
+- sharpe_comparison.png: observed and three residual strategies.
+- spy_excess_legs.png: top-five and bottom-five SPY excess returns separately.
+- top_five_frequency.png: stock-selection frequency charts.
+- cumulative_markouts.png: gross hypothetical cumulative paths.
+
+It also saves team_results_regular/msf_rolling_79_private_handoff.tar.gz
+for authorized internal collaboration. **Do not publish derived market-data
+figures or stock-level selections in the public GitHub repository.**
+
+The four research-meeting requests are IMPLEMENTED for the available July
+2025 data. This is not validated trading alpha: only 17 evaluation dates,
+exclusion of EA because Yahoo no longer serves its prices, provisional
+historical daily price conventions, unvalidated message-derived OFI, no
+transaction costs, and an unexecutable same-close fill assumption.
+SPY subtraction makes each long and short leg a market-excess-return
+measurement, but SPY cancels in the top-minus-bottom difference.
