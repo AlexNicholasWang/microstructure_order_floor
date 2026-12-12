@@ -10,6 +10,12 @@ The **19 regular-session** July 2025 study is now complete at the preliminary co
 
 **Data access:** Detailed 80-ticker panels, midquotes, per-stock diagnostic CSVs, and PNG figures remain under the Git-ignored team_results_regular/ directory on the authorized lobster2 host. Do not publish them without approval for redistribution of licensed-data derivatives. Independent book quote validation, longer rolling tests and clustered significance analysis remain outstanding.
 
+### December 2026 follow-up: rolling SPY-excess OFI
+
+A new [rolling three-day SPY-excess experiment](docs/research/rolling-spy-excess-workflow.md) implements weighted 3-session factor estimation, observed/common/residual last-hour scores, SVD vs market-flow regression vs autoencoder, and top/bottom-five close-to-next-open/close-to-next-close markouts. The script is [rolling_spy_excess.py](scripts/lobster2/rolling_spy_excess.py).
+
+**Separate real daily OHLC inputs are required, including SPY.** The original 80-equity OFI universe excludes SPY, and five-minute midquotes cannot substitute for real opening prices. Outputs are provisional, gross, and not executable trading PnL.
+
 ## July 2025: observed 80-stock, three-day OFI experiment
 
 The newest research experiment reconstructs **provisional Level 1 order flow** across **80 equities** over **July 29–31, 2025**, using 78 nonoverlapping five-minute buckets per day (tensor shape `3 × 78 × 80`). It compares raw OFI, traded-volume-normalized OFI, and displayed Level 1 depth-normalized OFI, followed by training-only standardized SVD, exploratory Robust PCA, and held-out residual-persistence diagnostics.
