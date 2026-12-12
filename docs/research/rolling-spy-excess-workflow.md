@@ -19,6 +19,21 @@ date,ticker,open,close
 
 The 80-stock July 2025 OFI universe in this repository **does not include SPY**. Its reconstructed 09:35 midpoint must **not** be silently passed off as the 09:30 open. Daily price data (including SPY) must be obtained separately. We have **not** verified such data is already present on lobster2. The 2024 study shown by the group is not the same dataset as our cached July 2025 panel; this script will only reproduce the 2024 study if you supply the actual 2024 OFI and price data.
 
+
+### Optional: provision daily OHLC from Yahoo for exploratory runs
+
+If the authorized lab does not already have a suitable daily-price feed, install the optional Yahoo Finance Python client and use the audited helper. **This is a provisional substitute, not independent reference-book validation**. The requested days include the **next market session after the final OFI date**.
+
+~~~bash
+python -m pip install yfinance
+curl -fsSL "https://raw.githubusercontent.com/AlexNicholasWang/microstructure_order_floor/main/scripts/lobster2/fetch_daily_ohlc_yahoo.py" -o scripts/lobster2/fetch_daily_ohlc_yahoo.py
+python scripts/lobster2/fetch_daily_ohlc_yahoo.py \
+  --ofi team_results_regular/ofi_per_depth_5min_stacked.csv \
+  --output team_results_regular/daily_prices_with_SPY.csv
+~~~
+
+If Yahoo is unreachable or any of the 81 symbols × required sessions are missing, the helper **does not create a validated output file**. It saves an `_INCOMPLETE.csv` diagnostic instead. Inspect errors and acquire a better source rather than filling prices with guesses. Yahoo `auto_adjust=False` is explicit; its historical daily OHLC are generally split-adjusted rather than raw as-traded prices, and dividend events may affect returns. Auditing and matching the laboratory's intended daily-price convention remain necessary.
+
 ## What it does
 
 For trading day t, collect full regular-session intraday OFI matrices for **t, t−1, t−2**, standardize per ticker using those three days **without future data**, and form the aligned 78×N weighted mean:
