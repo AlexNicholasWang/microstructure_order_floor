@@ -100,10 +100,10 @@ def weighted_window(history: np.ndarray, newest_weights: np.ndarray):
     chronological_weights = newest_weights[::-1] / newest_weights.sum()
     avg = np.tensordot(chronological_weights, z, axes=(0, 0))
     avg[:, ~valid_stock] = np.nan
-    return avg, valid_stock, imputed
+    return avg, valid_stock, imputed, z
 
 
-def split_flow(avg: np.ndarray, method: str, rank: int):
+def split_flow(avg: np.ndarray, method: str, rank: int, training: np.ndarray | None = None):
     good = np.isfinite(avg).all(axis=0)
     X = avg[:, good]
     if method == "svd":
@@ -116,6 +116,26 @@ def split_flow(avg: np.ndarray, method: str, rank: int):
                     "fraction_average_energy_explained":
                     float((spectrum[:rank] ** 2).sum() / (spectrum ** 2).sum())
                     if (spectrum ** 2).sum() else None}
+    elif method == "autoencoder":
+        # Nonlinear bottleneck alternative: train a small reconstruction model
+        # using only the current/past W trading sessions (known by t close).
+        # This is exploratory and NOT a validated market-factor model.
+        from sklearn.neural_network import MLPRegressor
+        if rank >= X.shape[1]:
+            raise ValueError("Autoencoder bottleneck must be smaller than ticker count")
+        # Caller supplies standardized W-session history to fit, not labels.
+        if training is None:
+            raise ValueError("Autoencoder requires rolling train-session history")
+        training = training[:, good]
+        model = MLPRegressor(hidden_layer_sizes=(rank,), activation="tanh",
+                             solver="adam", alpha=0.001, random_state=17,
+                             max_iter=300, early_stopping=True,
+                             n_iter_no_change=20)
+        model.fit(training, training)
+        common = model.predict(X)
+        metadata = {"bottleneck": rank, "training_samples": len(training),
+                    "iterations": int(model.n_iter_), "loss": float(model.loss_),
+                    "nonlinear_common_proxy": True}
     elif method == "market":
         # Simple alternative to SVD: regress each stock's intraday flow
         # on the contemporaneous equal-weight market-wide flow series.
@@ -234,8 +254,9 @@ def run(args):
         if d not in next_spy_day:
             continue
         successor = next_spy_day[d]
-        avg, good, imputed = weighted_window(panel[di - args.window + 1:di + 1], weights)
-        components, info = split_flow(avg, args.method, args.rank)
+        avg, good, imputed, history = weighted_window(panel[di - args.window + 1:di + 1], weights)
+        components, info = split_flow(avg, args.method, args.rank,
+                                      training=history.reshape(-1, len(tickers)))
         ret = markout_returns(d, successor, tickers, op, cl, args.benchmark)
         t_close = cl.loc[d].reindex(tickers)
         daily_diagnostics.append({"date": d, "next_date": successor,
@@ -319,7 +340,7 @@ def main():
     parser.add_argument("--window", type=int, default=3)
     parser.add_argument("--weights", default="1,0.8,0.5",
                         help="Newest-to-oldest day weights; W numbers")
-    parser.add_argument("--method", choices=["svd", "market"], default="svd")
+    parser.add_argument("--method", choices=["svd", "market", "autoencoder"], default="svd")
     parser.add_argument("--rank", type=int, default=10)
     parser.add_argument("--last-hour-buckets", type=int, default=12)
     parser.add_argument("--top", type=int, default=5)
